@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Collection</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- html2canvas Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --accent: #1a56a4;
+    --accent2: #0e3d7a;
+    --text: #1e293b;
+    --muted: #64748b;
+    --green: #16a34a;
+    --red: #dc2626;
+    --input-bg: #ffffff;
+    --shadow: 0 1px 3px rgba(0,0,0,0.05);
+    --radius: 12px;
+    --touch: 44px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 16px; }
+  body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var(--text); font-size: 15px; min-height: 100vh; }
+
+  /* LAYOUT */
+  #app { display: block; max-width: 680px; margin: 0 auto; padding: 12px 12px 80px; }
+
+  /* NAVIGATION TABS */
+  .tab-nav { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tab-btn { flex: 1; padding: 12px; background: white; border: 1.5px solid var(--border); border-radius: var(--radius); font-weight: 700; font-size: 14px; color: var(--muted); cursor: pointer; text-align: center; }
+  .tab-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+  /* HEADER */
+  header { background: var(--accent2); color: white; border-radius: var(--radius); padding: 12px 16px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  header .lab-name { font-size: 13px; font-weight: 700; line-height: 1.4; }
+  header .date-badge { font-size: 12px; opacity: 0.9; background: rgba(255,255,255,0.18); padding: 5px 10px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
+
+  /* CARD */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .card-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .card-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent2); }
+
+  /* GRID */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media(max-width: 420px) { .grid3 { grid-template-columns: 1fr 1fr; } }
+
+  /* FORM ELEMENTS */
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+  input, select, textarea {
+    background: var(--input-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    width: 100%;
+    font-family: inherit;
+    min-height: var(--touch);
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  
+  input[type="checkbox"] {
+    appearance: checkbox !important;
+    -webkit-appearance: checkbox !important;
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    accent-color: #0f172a;
+    cursor: pointer;
+  }
+
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); background: white; box-shadow: 0 0 0 3px rgba(26,86,164,0.1); }
+  textarea { min-height: 72px; resize: vertical; padding: 10px 12px; }
+
+  /* AGE ROW */
+  .age-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .age-unit { display: flex; flex-direction: column; gap: 5px; }
+  .age-unit label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+  .age-unit input { text-align: center; font-size: 15px; font-weight: 600; min-height: var(--touch); padding: 10px 6px; }
+
+  /* SEARCH */
+  #test-search-wrap { position: relative; }
+  #test-search { padding-right: 44px; font-size: 15px; }
+  #search-clear { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--muted); font-size: 22px; line-height: 1; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+  #search-clear:active { background: #f0f0f0; }
+  #suggestions { position: absolute; top: calc(100% + 2px); left: 0; right: 0; background: white; border: 1.5px solid var(--border); border-radius: 10px; max-height: 260px; overflow-y: auto; z-index: 200; box-shadow: 0 8px 24px rgba(0,0,0,0.12); display: none; }
+  .sugg-item { padding: 13px 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f2f2f2; min-height: 52px; gap: 8px; }
+  .sugg-item:active { background: #f0f5ff; }
+  .sugg-name { font-size: 14px; line-height: 1.3; flex: 1; }
+  .sugg-price { font-size: 13px; color: var(--green); font-weight: 800; white-space: nowrap; }
+
+  /* INVOICE TABLE */
+  #test-table-wrap { margin-top: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 280px; }
+  thead th { background: #eef3fc; color: var(--accent2); font-weight: 700; padding: 9px 10px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+  tbody tr { border-bottom: 1px solid #f0f2f5; }
+  tbody td { padding: 10px 10px; vertical-align: middle; }
+  tbody tr:last-child { border-bottom: none; }
+  .del-btn { background: #fff0f0; border: 1px solid #fca5a5; cursor: pointer; color: var(--red); font-size: 16px; line-height: 1; padding: 6px 10px; border-radius: 7px; min-height: 36px; min-width: 36px; display: flex; align-items: center; justify-content: center; }
+  .del-btn:active { background: #fee2e2; }
+
+  /* TOTALS */
+  .totals { margin-top: 12px; border-top: 1.5px solid var(--border); padding-top: 12px; }
+  .total-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 14px; }
+  .total-row.grand { font-weight: 800; font-size: 17px; color: var(--accent2); border-top: 1.5px solid var(--border); margin-top: 6px; padding-top: 10px; }
+
+  /* BUTTONS */
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .btn { padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; background: white; color: var(--text); letter-spacing: 0.1px; }
+  .btn:active { background: #f1f5f9; }
+  .btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .btn-primary:active { background: var(--accent2); }
+  .btn-wa { background: #25d366; color: white; border-color: #25d366; }
+  .btn-wa:active { background: #1ebe5a; }
+  .btn-outline { background: white; color: var(--text); border: 1px solid #cbd5e1; }
+  .btn-danger { background: #fde8e8; color: var(--red); border: 1px solid #f87171; }
+  .btn-danger:active { background: #fecaca; }
+
+  /* HISTORY TAB */
+  .hist-search-input { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; font-size: 14px; color: #334155; margin-bottom: 16px; }
+  .hist-search-input::placeholder { color: #94a3b8; }
+  .history-item { border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; background: #ffffff; }
+  .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .history-patient-label { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+  .history-patient-label input[type="checkbox"] { appearance: checkbox !important; -webkit-appearance: checkbox !important; width: 20px; height: 20px; min-height: 20px; accent-color: #0f172a; cursor: pointer; display: inline-block; }
+  .history-patient-name { font-size: 14px; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: 0.5px; }
+  .history-date { font-size: 13px; font-weight: 700; color: #475569; }
+  .history-body { font-size: 13px; color: #64748b; margin-bottom: 4px; line-height: 1.5; }
+  .history-total { font-size: 14px; color: #1e293b; font-weight: 800; }
+  .history-dotted-hr { border: none; border-top: 1px dotted #e2e8f0; margin: 14px 0 12px 0; }
+  .history-actions { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+
+  .btn-action-sm { border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; font-weight: 600; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 4px; min-height: 34px; }
+  .btn-action-sm.btn-del { background: #fde8e8; color: #dc2626; border-color: #fca5a5; }
+  .btn-print-sel { border: 1px solid #cbd5e1; background: white; color: #1e293b; font-weight: 700; font-size: 13px; padding: 6px 14px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+
+  .page-break { page-break-after: always; break-after: page; width: 100%; }
+
+  /* VERTICAL UP-TO-DOWN GRID LAYOUT */
+  .multi-print-grid {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: wrap;
+    align-content: space-between;
+    justify-content: flex-start;
+    height: 100%;
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  
+  .multi-print-grid > div {
+    width: 49.5%; /* 2-column layout flowing top-to-bottom */
+    box-sizing: border-box;
+  }
+
+  /* COZY COMPACT FIELDS */
+  .cozy-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-bottom: 4px;
+    font-size: 12px;
+  }
+  .cozy-field-left {
+    flex: 1 1 180px;
+  }
+  .cozy-field-right {
+    flex: 1 1 140px;
+    text-align: left;
+  }
+
+  @media print {
+    @page { 
+      margin: 8mm; 
+      size: A4 portrait; 
+    }
+    html, body {
+      height: 100%;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: white;
+    }
+    #app { display: none !important; }
+    
+    /* TOP ALIGNED & HORIZONTALLY CENTERED PRINT LAYOUT */
+    .print-area { 
+      display: flex !important; 
+      flex-direction: column !important;
+      align-items: center !important; /* Horizontally center content */
+      justify-content: flex-start !important; /* Top aligned vertically */
+      width: 100% !important; 
+      margin: 0 auto !important;
+      padding: 0 !important;
+      box-sizing: border-box !important;
+    }
+
+    .print-area > div {
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    .multi-print-grid { 
+      display: flex !important; 
+      flex-direction: column !important; 
+      flex-wrap: wrap !important; 
+      align-content: center !important; /* Center grid columns horizontally */
+      justify-content: flex-start !important; /* Align items to top */
+      height: 95vh !important; 
+      gap: 12px !important; 
+      width: 100% !important;
+      margin: 0 auto !important;
+    }
+  }
+
+  #save-status { font-size: 13px; color: var(--green); margin-top: 8px; min-height: 18px; text-align: center; }
+  .empty-tests { text-align: center; color: var(--muted); padding: 24px 16px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="tab-nav">
+    <button class="tab-btn active" id="btn-tab-new" onclick="switchTab('new')">New Collection</button>
+    <button class="tab-btn" id="btn-tab-hist" onclick="switchTab('history')">Patient History</button>
+  </div>
+
+  <header>
+    <div>
+      <div class="lab-name">E</div>
+      <div style="font-size:11px;opacity:0.7;margin-top:2px;">Address</div>
+    </div>
+    <div class="date-badge" id="header-date"></div>
+  </header>
+
+  <!-- TAB 1: NEW COLLECTION -->
+  <div id="tab-new">
+    <div class="card">
+      <div class="card-title">Patient Details</div>
+      <div class="field" style="margin-bottom:12px;margin-top:10px;">
+        <label>Patient Name</label>
+        <input type="text" id="pt-name" placeholder="Full name" autocomplete="name" />
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:0.6px;display:block;margin-bottom:5px;">Age</label>
+        <div class="age-group">
+          <div class="age-unit">
+            <label>Years</label>
+            <input type="number" id="age-yr" placeholder="0" min="0" max="120" inputmode="numeric" />
+          </div>
+          <div class="age-unit">
+            <label>Months</label>
+            <input type="number" id="age-mo" placeholder="0" min="0" max="11" inputmode="numeric" />
+          </div>
+          <div class="age-unit">
+            <label>Days</label>
+            <input type="number" id="age-dy" placeholder="0" min="0" max="30" inputmode="numeric" />
+          </div>
+        </div>
+      </div>
+      <div class="grid2" style="margin-bottom:12px;">
+        <div class="field">
+          <label>Sex</label>
+          <select id="pt-sex">
+            <option value="">— Select —</option>
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="coll-date" />
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label>Ref. Doctor</label>
+          <input type="text" id="ref-doc" placeholder="Dr. Name" />
+        </div>
+        <div class="field">
+          <label>Phone (WhatsApp)</label>
+          <input type="tel" id="pt-phone" placeholder="91XXXXXXXXXX" inputmode="tel" />
+        </div>
+      </div>
+    </div>
+
+    <!-- MEDICAL -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">Clinical Info</div>
+      <div class="grid2">
+        <div class="field">
+          <label>Medical History</label>
+          <textarea id="med-history" rows="2" placeholder="Diabetes, Hypertension…"></textarea>
+        </div>
+        <div class="field">
+          <label>Current Medication</label>
+          <textarea id="medication" rows="2" placeholder="Metformin, Aspirin…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEST REQUEST -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">Test Request</div>
+      <div class="field" style="margin-bottom:10px;">
+        <label>Search & Add Test</label>
+        <div id="test-search-wrap">
+          <input type="text" id="test-search" placeholder="Type test name…" autocomplete="off" />
+          <button id="search-clear" onclick="clearSearch()">×</button>
+          <div id="suggestions"></div>
+        </div>
+      </div>
+      <div id="test-table-wrap">
+        <div class="empty-tests" id="empty-msg">No tests added yet</div>
+        <table id="test-table" style="display:none;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Test Name</th>
+              <th style="text-align:right;">Rate (₹)</th>
+              <th style="text-align:center;">Del</th>
+            </tr>
+          </thead>
+          <tbody id="test-tbody"></tbody>
+        </table>
+      </div>
+      <div class="totals">
+        <div class="total-row">
+          <span>Subtotal</span>
+          <span id="subtotal">₹0</span>
+        </div>
+        <div class="total-row collection-charge-row">
+          <span>Collection Charge</span>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <span>₹</span>
+            <input type="number" id="coll-charge" value="0" min="0" style="width:80px;" oninput="recalc()" />
+          </div>
+        </div>
+        <div class="total-row grand">
+          <span>Grand Total</span>
+          <span id="grand-total">₹0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div id="btn-section" class="btn-row">
+      <button class="btn btn-primary" onclick="saveToSupabase()">💾 Save</button>
+      <button class="btn btn-outline" onclick="printPatient()">🖨 Patient Receipt</button>
+      <button class="btn btn-outline" onclick="printLab()">🖨 Lab Copy</button>
+      <button class="btn btn-wa" onclick="sendWhatsApp()">📲 WhatsApp Image</button>
+      <button class="btn btn-danger" onclick="resetForm()">↺ New Patient</button>
+    </div>
+    <div id="save-status"></div>
+  </div>
+
+  <!-- TAB 2: RECENT RECORDS -->
+  <div id="tab-history" style="display:none;">
+    <div class="card" style="display:none;">
+      <div class="card-title">Supabase Config</div>
+      <div class="grid2" style="margin-bottom:10px;">
+        <div class="field"><label>URL</label><input type="text" id="sp-url" placeholder="Supabase Project URL" /></div>
+        <div class="field"><label>Anon Key</label><input type="password" id="sp-key" placeholder="Supabase Anon Key" /></div>
+      </div>
+      <button class="btn btn-outline" style="min-height:36px;padding:6px;" onclick="saveConfig()">Save Connection Info</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header-row">
+        <div class="card-title">Recent Records</div>
+        <button class="btn-print-sel" onclick="bulkPrintSelected()">
+          <span>🖨</span> Print Selected
+        </button>
+      </div>
+      
+      <div class="field">
+        <input type="text" id="hist-search" class="hist-search-input" placeholder="Search history by name or phone..." oninput="filterHistory()" />
+      </div>
+      
+      <div id="history-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PRINT AREA -->
+<div id="print-area" class="print-area" style="display:none;"></div>
+
+<script>
+let supabaseClient = null;
+
+function formatDateDMY(dateInput) {
+  if (!dateInput) return '';
+  let d = dateInput;
+  if (typeof dateInput === 'string' && dateInput.includes('T')) {
+    d = dateInput.split('T')[0];
+  }
+  if (typeof d === 'string' && d.includes('-')) {
+    const parts = d.split('-');
+    if (parts.length === 3) {
+      const yy = parts[0].length === 4 ? parts[0].substring(2) : parts[0];
+      return `${parts[2]}/${parts[1]}/${yy}`;
+    }
+  }
+  return d;
+}
+
+function initSupabase() {
+  const url = localStorage.getItem('sp_url');
+  const key = localStorage.getItem('sp_key');
+  if (url) document.getElementById('sp-url').value = url;
+  if (key) document.getElementById('sp-key').value = key;
+  if (url && key) {
+    supabaseClient = supabase.createClient(url, key);
+  }
+}
+
+function saveConfig() {
+  const url = document.getElementById('sp-url').value.trim();
+  const key = document.getElementById('sp-key').value.trim();
+  localStorage.setItem('sp_url', url);
+  localStorage.setItem('sp_key', key);
+  initSupabase();
+  alert('Supabase settings saved!');
+  fetchHistory();
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-new').style.display = tab === 'new' ? 'block' : 'none';
+  document.getElementById('tab-history').style.display = tab === 'history' ? 'block' : 'none';
+  document.getElementById('btn-tab-new').classList.toggle('active', tab === 'new');
+  document.getElementById('btn-tab-hist').classList.toggle('active', tab === 'history');
+  if (tab === 'history') fetchHistory();
+}
+
+const TESTS = [
+  {n:"17-OH-PROGESTERONE",p:3800},{n:"A.N.F.-IF-Hep-2",p:2800},{n:"ACANTHOCYTES",p:300},
+  {n:"ACTH, PLASMA",p:2600},{n:"ADA (FLUIDS, SERUM)",p:680},{n:"AEROBIC ANEROBIC CULTURE - SWAB (OT, etc.)",p:1800},
+  {n:"AEROBIC ANEROBIC CULTURE (AUTOMATED) - BLOOD",p:1800},{n:"AFB SMEAR",p:300},{n:"ALKALINE PHOSPHATASE",p:300},
+  {n:"ALPHAFETOPROTEIN",p:1200},{n:"AMA (Antimitochondrial antibody)",p:2500},{n:"AMH (Anti Mullerian Hormone)",p:2550},
+  {n:"AMMONIA",p:1300},{n:"AMYLASE",p:800},{n:"ANA PROFILE BY IMMUNOBLOT METHOD",p:5000},
+  {n:"ANCA",p:3900},{n:"ANTI - HBc IgM",p:1500},{n:"ANTI - HBc Total",p:1500},
+  {n:"ANTI CARDIOLIPIN ANTIBODY IgA",p:850},{n:"ANTI CARDIOLIPIN ANTIBODY IgG",p:850},
+  {n:"ANTI CARDIOLIPIN ANTIBODY IgM",p:850},{n:"ANTI CARDIOLIPIN ANTIBODY PANEL",p:2550},
+  {n:"Anti CCP",p:2000},{n:"ANTI DS DNA - CRITHIDIA.",p:2800},{n:"Anti HAV IgM",p:1350},
+  {n:"ANTI HBe",p:1150},{n:"ANTI HBs",p:1650},{n:"ANTI HCV",p:1550},{n:"ANTI HEV IgG",p:1550},
+  {n:"ANTI HEV IgM",p:1600},{n:"Anti JO-1",p:2000},{n:"ANTI PHOSPHOLIPID ANTIBODY IgG",p:850},
+  {n:"ANTI PHOSPHOLIPID ANTIBODY IgM",p:850},{n:"Anti Scl-70",p:2000},{n:"Anti Sm-IgG",p:2000},
+  {n:"Anti Sm-RNP IgG Ab.",p:2000},{n:"ANTI Tg",p:1600},{n:"ANTI TPO",p:1650},
+  {n:"ANTI-HAV Total",p:1250},{n:"APCA (antiparietal cell antibody)",p:2600},{n:"Apolipoprotein A1&B",p:2400},
+  {n:"APTT",p:530},{n:"ASCITIC FLUID ROUTINE",p:320},{n:"ASMA",p:2600},{n:"ASO TITRE",p:1000},
+  {n:"B.T.C.T.",p:250},{n:"BAL FLUID ROUTINE",p:320},{n:"BENCE JONES PROTEIN (24 hrs. urine)",p:2100},
+  {n:"BETA-2 MICROGLOBULIN",p:1900},{n:"BILIRUBIN CON/UNCON",p:460},{n:"BLOOD CULTURE AUTOMATED",p:1450},
+  {n:"BLOOD GROUPING",p:360},{n:"BONE MARROW ASPIRATION & REPORTING",p:3000},{n:"BONE MARROW(OUTSIDE)",p:1800},
+  {n:"BT(IVYS METHOD)",p:350},{n:"BUN",p:270},{n:"C.A - 125",p:1750},{n:"C.E.A",p:1600},
+  {n:"C.REACTIVE PROTEIN",p:920},{n:"C3",p:970},{n:"C4",p:970},{n:"CA 15-3",p:2350},
+  {n:"CA 19.9",p:2400},{n:"CALCIUM",p:330},{n:"c-ANCA",p:2100},{n:"CARBAMAZEPINE",p:1500},
+  {n:"CARD TEST FOR PREGNANCY - URINE",p:250},{n:"CARDIAC ENZYMES",p:2000},{n:"CD3, CD4, CD8",p:3000},
+  {n:"CD55, CD59 : PNH",p:9000},{n:"CERULOPLASMIN",p:1300},{n:"CERVICAL / VAGINAL SMEAR PAPSTAIN",p:2200},
+  {n:"CERVICAL / VAGINAL SWAB RE",p:400},{n:"CHIKUNGUNYA IgM",p:2500},{n:"CHLORIDE",p:270},
+  {n:"CHOLESTEROL",p:380},{n:"CHOLESTEROL,HDL,LDL",p:1420},{n:"CLOT SOLUBILITY TEST",p:1700},
+  {n:"CMV IgG",p:850},{n:"CMV IgM",p:850},{n:"CONJUNCTIVAL SWAB ROUTINE",p:370},
+  {n:"COOMBS TEST - DIRECT",p:1100},{n:"COOMBS TEST - IND.",p:1100},{n:"CORTISOL",p:1200},
+  {n:"C-Peptide",p:1900},{n:"CPK",p:800},{n:"CPK-CPK MB",p:1500},{n:"CREATININE",p:330},
+  {n:"CREATININE CLEARANCE",p:650},{n:"CSF IMMATURE CELLS",p:750},{n:"CSF ROUTINE",p:330},
+  {n:"CT (LEE&WHITE)",p:200},{n:"CULTURE /SENSITIVITY",p:890},{n:"CULTURE FOR ACTINOMYCOSIS",p:1500},
+  {n:"Dengue IgG & IgM",p:1500},{n:"DENGUE NS1 Antigen",p:1800},{n:"DHEA-S",p:1300},
+  {n:"E.S.R.",p:190},{n:"EAR SWAB FOR RE.",p:320},{n:"ECHINOCOCCUS IgG",p:2200},
+  {n:"eGFR-MDRD",p:500},{n:"ELECTROLYTES",p:850},{n:"ENA PROFILE BY ELISA METHOD",p:10200},
+  {n:"ESTRADIOL",p:1700},{n:"F.S.H.",p:600},{n:"FACTOR II",p:3700},{n:"FACTOR IX",p:2200},
+  {n:"FACTOR V",p:3700},{n:"FACTOR VII",p:7700},{n:"FACTOR VIII",p:2200},
+  {n:"FACTOR VIII INHIBITOR SCREENING",p:4200},{n:"FACTOR X",p:7700},{n:"FACTOR XI",p:4200},
+  {n:"FACTOR XII",p:8200},{n:"FDP",p:2000},{n:"FERRITIN",p:870},
+  {n:"FNAC ASPIRATION & REPORTING",p:3000},{n:"FNAC SLIDES FOR REVIEW",p:2000},
+  {n:"FOLATE",p:1300},{n:"FOOD ALLERGY PANEL (EUROIMMUN)",p:7600},
+  {n:"FOOD+INHALATION ALLERGY PANEL (EUROIMMUN)",p:12400},{n:"Free Light Chains - Kappa/Lambda ratio",p:6500},
+  {n:"FREE T3",p:460},{n:"FREE T4",p:590},{n:"FREE TESTOSTERONE",p:2300},
+  {n:"FreeT3 FreeT4 TSH",p:1710},{n:"FUNGAL CULTURE",p:1800},{n:"FUNGAL CULTURE 9050 (BLOOD, B.M., BODY FLUIDS)",p:2200},
+  {n:"FUNGAL SMEAR",p:400},{n:"G.T.T. (0,2)",p:400},{n:"G6 PD",p:820},{n:"GGT",p:550},
+  {n:"GRAM STAIN / AFB STAIN",p:320},{n:"GROWTH HORMONE",p:1600},{n:"HAEMOGLOBIN",p:180},
+  {n:"CBC - HAEMOGRAM (Hb,TLC,DLC,PCV,Platelet,MCV,MCHC,RDW-CV)",p:530},{n:"Hb. Electrophoresis (HPLC)",p:1600},
+  {n:"Hb.T.C.D.C.",p:450},{n:"Hb.TCDC.PLATELETS",p:480},{n:"HbA1c",p:780},{n:"HBeAg",p:770},
+  {n:"HBsAg",p:550},{n:"HbTCDCMP",p:570},{n:"HCV RNA VIRAL LOAD",p:6700},{n:"HDL CHOLESTEROL",p:480},
+  {n:"HEPATITIS B PROFILE",p:4800},{n:"HIV (1&2)",p:1100},{n:"HIV1 VIRAL LOAD",p:5500},
+  {n:"HLAB-27 (Flowcytometry)",p:3450},{n:"HOMOCYSTEINE",p:2300},{n:"HS CRP",p:1000},
+  {n:"HSV (1+2) IgG",p:900},{n:"HSV (1+2) IgM",p:900},{n:"IgG,IgA,IgM",p:2400},
+  {n:"IMMUNOFIXATION ELECTROPHORESIS-BLOOD",p:7500},{n:"IMMUNOFIXATION ELECTROPHORESIS-URINE(24hrs)",p:7500},
+  {n:"IMMUNOGLOBULIN - IgA",p:800},{n:"IMMUNOGLOBULIN - IgE",p:770},{n:"IMMUNOGLOBULIN - IgG",p:800},
+  {n:"IMMUNOGLOBULIN - IgM",p:800},{n:"IMMUNOPHENOTYPING (Acute Leukemia Panel)",p:12000},
+  {n:"IMMUNOPHENOTYPING (C.L.D.)",p:12000},{n:"INHALATION ALLERGY PANEL (EUROIMMUN)",p:7600},
+  {n:"INSULIN",p:1000},{n:"IRON SERUM",p:500},{n:"IRON TIBC",p:900},
+  {n:"KNEE JOINT FLUID ROUTINE",p:320},{n:"L.E.CELLS",p:800},{n:"L.F.T.",p:1370},
+  {n:"LDH",p:650},{n:"LDL CHOLESTEROL",p:570},{n:"LH",p:570},{n:"LIPASE",p:950},
+  {n:"LIPID PROFILE",p:1570},{n:"Lipoprotein (a)",p:2100},{n:"Lithium",p:800},
+  {n:"LKM Ab.",p:2200},{n:"MAGNESIUM",p:600},{n:"MALARIA ANTIGEN",p:600},
+  {n:"MALARIA PARASITE",p:250},{n:"MANTOUX TEST",p:350},{n:"METHOTREXATE ASSAY",p:2200},
+  {n:"MICRO ALBUMIN - CREATININE RATIO - URINE",p:690},{n:"MICRO ALBUMIN-24 HOURS URINE",p:570},
+  {n:"MICROFILARIA",p:900},{n:"Myeloperoxidase Ab. IgG (MPO IgG)",p:2100},
+  {n:"NK CELL MARKERS",p:2500},{n:"NT-proBNP",p:3800},{n:"P. TIME",p:350},{n:"P.C.V.",p:160},
+  {n:"P.S.A",p:930},{n:"P.S.A./FREE P.S.A.",p:2400},{n:"p-ANCA",p:2100},
+  {n:"PAP STAIN - FLUID",p:1450},{n:"PARATHORMONE",p:1950},{n:"PERICARDIAL FLUID ROUTINE",p:320},
+  {n:"PERITONEAL FLUID ROUTINE",p:320},{n:"PHENYTOIN",p:1100},{n:"PHOSPHATE",p:300},
+  {n:"PLASMA FIBRINOGEN",p:2800},{n:"PLATELET FUNCTION TEST",p:8200},{n:"PLEURAL FLUID ROUTINE",p:320},
+  {n:"PNH by FLOWCYTOMETRY (CD55,CD59)",p:9000},{n:"PNH FLAER",p:7200},{n:"POST COITAL TEST",p:650},
+  {n:"POTASSIUM",p:290},{n:"PROCALCITONIN",p:3400},{n:"PROGESTERONE",p:900},
+  {n:"PROLACTIN",p:760},{n:"PROTEIN ELECTROPHORESIS",p:2150},{n:"Proteinase 3 Ab. IgG (PR3 IgG)",p:2100},
+  {n:"PUS ROUTINE EXAMINAT",p:320},{n:"R.A. TEST",p:650},{n:"RAPID CULTURE FOR AFB (AUTOMATED)",p:2000},
+  {n:"RAPID TEST - S. Typhi IgM",p:800},{n:"RENAL PACKAGE I",p:3800},{n:"RENAL PACKAGE II",p:890},
+  {n:"RET-He (Reticulocyte Hemoglobin Content)",p:450},{n:"RETICULOCYTES",p:300},
+  {n:"RUBELLA IgG",p:750},{n:"RUBELLA IgM",p:750},{n:"S.G.O.T.",p:330},{n:"S.G.P.T.",p:330},
+  {n:"SACE",p:1850},{n:"SEMEN ANALYSIS",p:1700},{n:"SENSITIVITY",p:550},
+  {n:"SERUM BETA HCG",p:1100},{n:"SERUM BICARBONATE",p:450},{n:"SICKLING TEST",p:350},
+  {n:"SODIUM",p:290},{n:"SPUTUM ROUTINE",p:300},{n:"SS-A/Ro",p:2000},{n:"SS-B/La",p:2000},
+  {n:"Stool for C. Difficile Toxin",p:3300},{n:"STOOL FOR COCCIDIAN",p:300},
+  {n:"STOOL FOR PH",p:100},{n:"STOOL OBT",p:100},{n:"STOOL RE",p:180},{n:"STOOL RE/OBT",p:260},
+  {n:"STOOL RE/OPC",p:270},{n:"STOOL RE/OPC/RS",p:290},{n:"SUGAR (F)",p:180},{n:"SUGAR (PP)",p:180},
+  {n:"T3",p:350},{n:"T3, T4, & TSH",p:1200},{n:"T3,T4,TSH,FSH,LH,PRO",p:3130},{n:"T4",p:440},
+  {n:"TB PCR – Xpert MTB / RIF (GeneXpert)",p:2410},{n:"TESTOSTERONE",p:900},
+  {n:"THROAT SWAB CULTURE",p:890},{n:"THROAT SWAB ROUTINE",p:320},{n:"THYROGLOBULIN",p:2000},
+  {n:"Tissue Transglutaminase Ab. IgA (tTg Ab. IgA)",p:970},{n:"TORCH",p:5000},
+  {n:"TOTAL PROTEINS A/G/R",p:290},{n:"TOXOPLASMA IgG",p:750},{n:"TOXOPLASMA IgM",p:750},
+  {n:"TPHA (modified)",p:1200},{n:"TRIGLYCERIDE",p:400},{n:"TSH",p:660},
+  {n:"TSH RECEPTOR Ab.",p:2600},{n:"U1-RNP",p:1700},{n:"UREA",p:280},{n:"URIC ACID",p:280},
+  {n:"URINE CHYLE",p:400},{n:"URINE PAPSTAIN",p:2000},{n:"URINE PROTEIN / CREATININE RATIO",p:570},
+  {n:"URINE PROTEIN 24 HRS.",p:300},{n:"URINE RE",p:220},{n:"URINE RE/CUL",p:1100},
+  {n:"VALPROATE",p:1100},{n:"VDRL",p:350},{n:"VDRL (QT)",p:750},{n:"VITAMIN B12",p:1450},
+  {n:"Vitamin D3 (25-OH)",p:2500},{n:"VMA",p:2700},{n:"Von Willebrand factor (VWF)",p:5000},
+  {n:"VWF:Rco ASSAY",p:9500},{n:"WIDAL",p:410},{n:"TB GOLD (TB-IGRA)",p:3700},
+  {n:"HBV DNA VIRAL LOAD",p:7350},
+  {n:"C-KIT",p:3100},{n:"CYTOPATH. SLIDES FOR OPINION",p:2000},{n:"PAP STAIN - FLUID",p:1450},
+  {n:"CELL BLOCK",p:1100},{n:"CELL BLOCK - PAPSTAIN",p:2550},{n:"ER/PR",p:4000},
+  {n:"ER/PR/HER2neu",p:5500},{n:"HER2neu",p:3000},{n:"H.P. - BIOPSY - EXAMINATION",p:4500},
+  {n:"HISTOPATH. SLIDES FOR OPINION",p:2600},{n:"IMMUNOHISTOCHEMISTRY",p:13500},
+  {n:"ki67 / MIB Index",p:2500},
+  {n:"BONE MARROW - DRAWN",p:1800},{n:"BONE MARROW REVIEW",p:1700},
+  {n:"BONE MARROW TREPHINE Bx. (DRAWN)",p:3000},{n:"BONE TREPHINE Bx. OPINION",p:5000},
+  {n:"FNAC DRAWN",p:2000}
+];
+
+let selectedTests = [];
+let loadedHistory = [];
+
+function init() {
+  const today = new Date();
+  const isoToday = today.toISOString().split('T')[0];
+  document.getElementById('coll-date').value = isoToday;
+  document.getElementById('header-date').textContent = formatDateDMY(isoToday);
+  
+  const searchEl = document.getElementById('test-search');
+  searchEl.addEventListener('input', onSearch);
+  searchEl.addEventListener('keydown', e => {
+    if(e.key === 'Escape') clearSearch();
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#test-search-wrap')) {
+      document.getElementById('suggestions').style.display = 'none';
+    }
+  });
+  initSupabase();
+}
+
+function onSearch() {
+  const q = document.getElementById('test-search').value.toLowerCase().trim();
+  const box = document.getElementById('suggestions');
+  if (!q) { box.style.display='none'; return; }
+  const matches = TESTS.filter(t => t.n.toLowerCase().includes(q)).slice(0,12);
+  if (!matches.length) { box.style.display='none'; return; }
+  box.innerHTML = matches.map(t => 
+    `<div class="sugg-item" onclick="addTest('${t.n.replace(/'/g,"\\'")}', ${t.p})">
+      <span class="sugg-name">${t.n}</span>
+      <span class="sugg-price">₹${t.p.toLocaleString('en-IN')}</span>
+    </div>`
+  ).join('');
+  box.style.display = 'block';
+}
+
+function clearSearch() {
+  document.getElementById('test-search').value = '';
+  document.getElementById('suggestions').style.display = 'none';
+}
+
+function addTest(name, price) {
+  if (selectedTests.find(t => t.n === name)) {
+    clearSearch();
+    return;
+  }
+  selectedTests.push({n: name, p: price});
+  renderTable();
+  clearSearch();
+}
+
+function removeTest(idx) {
+  selectedTests.splice(idx, 1);
+  renderTable();
+}
+
+function renderTable() {
+  const tbody = document.getElementById('test-tbody');
+  const table = document.getElementById('test-table');
+  const empty = document.getElementById('empty-msg');
+  if (!selectedTests.length) {
+    table.style.display = 'none';
+    empty.style.display = 'block';
+    recalc();
+    return;
+  }
+  table.style.display = 'table';
+  empty.style.display = 'none';
+  tbody.innerHTML = selectedTests.map((t,i) => `
+    <tr>
+      <td style="color:var(--muted);font-size:12px;">${i+1}</td>
+      <td>${t.n}</td>
+      <td style="text-align:right;font-weight:600;">₹${t.p.toLocaleString('en-IN')}</td>
+      <td style="text-align:center;"><button class="del-btn" onclick="removeTest(${i})" title="Remove">🗑</button></td>
+    </tr>
+  `).join('');
+  recalc();
+}
+
+function recalc() {
+  const sub = selectedTests.reduce((s,t) => s + t.p, 0);
+  const cc = parseInt(document.getElementById('coll-charge').value) || 0;
+  document.getElementById('subtotal').textContent = '₹' + sub.toLocaleString('en-IN');
+  document.getElementById('grand-total').textContent = '₹' + (sub + cc).toLocaleString('en-IN');
+}
+
+function getFormData() {
+  return {
+    name: document.getElementById('pt-name').value.trim(),
+    ageYr: document.getElementById('age-yr').value,
+    ageMo: document.getElementById('age-mo').value,
+    ageDy: document.getElementById('age-dy').value,
+    sex: document.getElementById('pt-sex').value,
+    date: document.getElementById('coll-date').value,
+    refDoc: document.getElementById('ref-doc').value.trim(),
+    phone: document.getElementById('pt-phone').value.trim(),
+    history: document.getElementById('med-history').value.trim(),
+    medication: document.getElementById('medication').value.trim(),
+    selectedTests: selectedTests,
+    collCharge: parseInt(document.getElementById('coll-charge').value) || 0,
+    subtotal: selectedTests.reduce((s,t)=>s+t.p,0),
+    grand: selectedTests.reduce((s,t)=>s+t.p,0) + (parseInt(document.getElementById('coll-charge').value)||0)
+  };
+}
+
+function ageStr(d) {
+  if (typeof d === 'string') return d;
+  return [d.ageYr?d.ageYr+'yr':'', d.ageMo?d.ageMo+'mo':'', d.ageDy?d.ageDy+'dy':''].filter(Boolean).join(' ');
+}
+
+async function saveToSupabase() {
+  if (!supabaseClient) { showStatus('⚠ Supabase connection not set up', 'red'); return; }
+  const d = getFormData();
+  showStatus('Saving to Supabase…', 'blue');
+  try {
+    const payload = {
+      patient_name: d.name,
+      age: ageStr(d),
+      sex: d.sex,
+      date: d.date,
+      ref_doctor: d.refDoc,
+      phone: d.phone,
+      tests: JSON.stringify(d.selectedTests),
+      coll_charge: d.collCharge,
+      grand_total: d.grand,
+      med_history: d.history,
+      medication: d.medication
+    };
+    const { error } = await supabaseClient.from('collections').insert([payload]);
+    if (error) throw error;
+    showStatus('✓ Saved successfully', 'green');
+  } catch(e) {
+    showStatus('Error: ' + e.message, 'red');
+  }
+}
+
+async function fetchHistory() {
+  if (!supabaseClient) return;
+  const list = document.getElementById('history-list');
+  list.innerHTML = '<div style="color:#64748b;font-size:13px;">Loading records...</div>';
+  try {
+    const { data, error } = await supabaseClient.from('collections').select('*').order('created_at', {ascending: false}).limit(50);
+    if (error) throw error;
+    loadedHistory = data || [];
+    renderHistory(loadedHistory);
+  } catch(e) {
+    list.innerHTML = '<div style="color:#dc2626;font-size:13px;">Failed to load history: ' + e.message + '</div>';
+  }
+}
+
+function renderHistory(records) {
+  const list = document.getElementById('history-list');
+  if (!records.length) { list.innerHTML = '<div style="color:#64748b;font-size:13px;">No records found.</div>'; return; }
+  
+  list.innerHTML = records.map((r, i) => {
+    return `
+      <div class="history-item">
+        <div class="history-header">
+          <label class="history-patient-label">
+            <input type="checkbox" class="hist-chk" value="${i}">
+            <span class="history-patient-name">${r.patient_name || 'UNNAMED'}</span>
+          </label>
+          <span class="history-date">${formatDateDMY(r.date)}</span>
+        </div>
+        
+        <div class="history-body">
+          ${[r.age, r.sex, r.phone ? 'Ph: ' + r.phone : ''].filter(Boolean).join(' | ') || 'No details'}
+        </div>
+        
+        <div class="history-total">
+          Total: ₹${r.grand_total || 0}
+        </div>
+        
+        <hr class="history-dotted-hr" />
+
+        <div class="history-actions">
+          <button class="btn-action-sm" onclick="printHistoryRecord(${i})">🖨 Print</button>
+          <button class="btn-action-sm" onclick="editHistoryRecord(${i})">✏ Edit</button>
+          <button class="btn-action-sm btn-del" onclick="deleteHistoryRecord(${i})">🗑 Delete</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function getFormattedRecord(rec) {
+  let testsArr = [];
+  try { testsArr = typeof rec.tests === 'string' ? JSON.parse(rec.tests) : rec.tests; } catch(e){}
+  return {
+    name: rec.patient_name,
+    ageStr: rec.age,
+    sex: rec.sex,
+    date: rec.date,
+    refDoc: rec.ref_doctor,
+    phone: rec.phone,
+    history: rec.med_history,
+    medication: rec.medication,
+    selectedTests: testsArr || [],
+    collCharge: rec.coll_charge || 0,
+    grand: rec.grand_total || 0
+  };
+}
+
+function printHistoryRecord(index) {
+  const rec = loadedHistory[index];
+  if (!rec) return;
+  printHTML(buildLabCopyHTML(getFormattedRecord(rec)));
+}
+
+function editHistoryRecord(index) {
+  const rec = loadedHistory[index];
+  if (!rec) return;
+  
+  document.getElementById('pt-name').value = rec.patient_name || '';
+  document.getElementById('pt-sex').value = rec.sex || '';
+  document.getElementById('coll-date').value = rec.date || '';
+  document.getElementById('ref-doc').value = rec.ref_doctor || '';
+  document.getElementById('pt-phone').value = rec.phone || '';
+  document.getElementById('med-history').value = rec.med_history || '';
+  document.getElementById('medication').value = rec.medication || '';
+  document.getElementById('coll-charge').value = rec.coll_charge || 0;
+  
+  try {
+    selectedTests = typeof rec.tests === 'string' ? JSON.parse(rec.tests) : (rec.tests || []);
+  } catch(e) {
+    selectedTests = [];
+  }
+  
+  renderTable();
+  switchTab('new');
+}
+
+async function deleteHistoryRecord(index) {
+  const rec = loadedHistory[index];
+  if (!rec || !rec.id) return;
+  
+  if (!confirm(`Are you sure you want to delete the record for "${rec.patient_name || 'this patient'}"?`)) {
+    return;
+  }
+  
+  try {
+    const { error } = await supabaseClient.from('collections').delete().eq('id', rec.id);
+    if (error) throw error;
+    fetchHistory();
+  } catch(e) {
+    alert('Failed to delete record: ' + e.message);
+  }
+}
+
+function filterHistory() {
+  const q = document.getElementById('hist-search').value.toLowerCase();
+  const filtered = loadedHistory.filter(r => 
+    (r.patient_name && r.patient_name.toLowerCase().includes(q)) ||
+    (r.phone && r.phone.includes(q))
+  );
+  renderHistory(filtered);
+}
+
+function bulkPrintSelected() {
+  const chks = document.querySelectorAll('.hist-chk:checked');
+  if (!chks.length) { alert('Select at least one patient record to print'); return; }
+
+  let fullHTML = '<div class="multi-print-grid">';
+  
+  chks.forEach((chk, idx) => {
+    const rec = loadedHistory[chk.value];
+    fullHTML += `<div>${buildLabCopyHTML(getFormattedRecord(rec))}</div>`;
+    
+    // Page break after 4 cards (2 rows x 2 cols flowing vertically)
+    if ((idx + 1) % 4 === 0 && idx < chks.length - 1) {
+      fullHTML += '</div><div class="page-break"></div><div class="multi-print-grid">';
+    }
+  });
+
+  fullHTML += '</div>';
+  printHTML(fullHTML);
+}
+
+function showStatus(msg, color) {
+  const el = document.getElementById('save-status');
+  el.textContent = msg;
+  el.style.color = color === 'red' ? 'var(--red)' : color === 'blue' ? 'var(--accent)' : 'var(--green)';
+  if (color !== 'blue') setTimeout(() => el.textContent = '', 4000);
+}
+
+function buildPatientReceiptHTML(d) {
+  const sub = (d.selectedTests || []).reduce((s,t)=>s+(t.p||0),0);
+  const cc = parseInt(d.collCharge)||0;
+  const computedAge = d.ageStr !== undefined ? d.ageStr : ageStr(d);
+  const ageSexCombined = [computedAge, d.sex].filter(Boolean).join(' / ');
+  const formattedDate = formatDateDMY(d.date);
+
+  const infoRows = [];
+  if (d.name) infoRows.push(`<tr><td style="width:35%;color:#666;padding:1px 0;">Patient:</td><td style="font-weight:700;">${d.name}</td></tr>`);
+  if (ageSexCombined) infoRows.push(`<tr><td style="color:#666;padding:1px 0;">Age / Sex:</td><td>${ageSexCombined}</td></tr>`);
+  if (formattedDate) infoRows.push(`<tr><td style="color:#666;padding:1px 0;">Date:</td><td>${formattedDate}</td></tr>`);
+  if (d.refDoc) infoRows.push(`<tr><td style="color:#666;padding:1px 0;">Ref. Doctor:</td><td>${d.refDoc}</td></tr>`);
+
+  const hasTests = d.selectedTests && d.selectedTests.length > 0;
+  const testRows = hasTests ? d.selectedTests.map((t,i) => `
+    <tr>
+      <td style="padding:4px 6px;font-size:11px;border-bottom:1px solid #eee;">${i+1}</td>
+      <td style="padding:4px 6px;font-size:11px;border-bottom:1px solid #eee;">${t.n}</td>
+      <td style="padding:4px 6px;font-size:11px;text-align:right;border-bottom:1px solid #eee;">₹${(t.p||0).toLocaleString('en-IN')}</td>
+    </tr>`
+  ).join('') : '';
+  
+  return `
+    <div style="font-family:sans-serif;width:100%;box-sizing:border-box;padding:12px;border:2px solid #000;border-radius:8px;background:#fff;">
+      <div style="text-align:center;border-bottom:2px solid #0e3d7a;padding-bottom:4px;margin-bottom:6px;">
+        <div style="font-weight:800;font-size:14px;color:#0e3d7a;">DM</div>
+        <div style="font-size:9px;color:#666;">Address</div>
+        <div style="font-size:9px;color:#666;">PH and email</div>
+        <div style="font-weight:700;margin-top:2px;font-size:11px;letter-spacing:0.5px;">PATIENT RECEIPT</div>
+      </div>
+      ${infoRows.length ? `<table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:6px;">${infoRows.join('')}</table>` : ''}
+      ${hasTests ? `
+      <table style="width:100%;border-collapse:collapse;margin-top:4px;">
+        <thead>
+          <tr style="background:#f0f5ff;">
+            <th style="padding:3px 4px;text-align:left;font-size:9px;">#</th>
+            <th style="padding:3px 4px;text-align:left;font-size:9px;">Test</th>
+            <th style="padding:3px 4px;text-align:right;font-size:9px;">Rate</th>
+          </tr>
+        </thead>
+        <tbody>${testRows}</tbody>
+      </table>` : ''}
+      <div style="margin-top:6px;border-top:1px solid #ccc;padding-top:4px;">
+        ${hasTests ? `<div style="display:flex;justify-content:space-between;font-size:10px;"><span>Subtotal:</span><span>₹${sub.toLocaleString('en-IN')}</span></div>` : ''}
+        ${cc > 0 ? `<div style="display:flex;justify-content:space-between;font-size:10px;"><span>Collection Charge:</span><span>₹${cc}</span></div>` : ''}
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;border-top:1.5px solid #0e3d7a;margin-top:2px;padding-top:2px;color:#0e3d7a;">
+          <span>Grand Total:</span><span>₹${(d.grand || (sub+cc)).toLocaleString('en-IN')}</span>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:8px;font-size:9px;color:#888;">Thank You</div>
+    </div>`;
+}
+
+function buildLabCopyHTML(d) {
+  const testsListStr = (d.selectedTests || []).map(t => t.n).join(', ') || '';
+  const computedAge = d.ageStr !== undefined ? d.ageStr : ageStr(d);
+  const ageSexCombined = [computedAge, d.sex].filter(Boolean).join(' / ');
+  const formattedDate = formatDateDMY(d.date);
+
+  const row1 = [];
+  if (d.name) row1.push(`<div class="cozy-field-left"><strong>Patients Name :</strong> ${d.name}</div>`);
+  if (formattedDate) row1.push(`<div class="cozy-field-right"><strong>Date :</strong> ${formattedDate}</div>`);
+
+  const row2 = [];
+  if (d.refDoc) row2.push(`<div class="cozy-field-left"><strong>Ref Doctor :</strong> ${d.refDoc}</div>`);
+  if (ageSexCombined) row2.push(`<div class="cozy-field-right"><strong>Age / Sex :</strong> ${ageSexCombined}</div>`);
+
+  const row3 = [];
+  if (d.history) row3.push(`<div class="cozy-field-left"><strong>Medical History :</strong> ${d.history}</div>`);
+  if (d.phone) row3.push(`<div class="cozy-field-right"><strong>Phone :</strong> ${d.phone}</div>`);
+
+  const row4 = [];
+  if (d.medication) row4.push(`<div class="cozy-field-left"><strong>Current Medication:</strong> ${d.medication}</div>`);
+
+  return `
+    <div style="font-family: Arial, sans-serif; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 10px 12px; border: 2px solid #000; border-radius: 12px; background: #fff; color: #000;">
+      <!-- Title -->
+      <div style="text-align: center; font-weight: bold; font-size: 14px; margin-bottom: 8px;">
+        Test Requisition
+      </div>
+      
+      ${row1.length ? `<div class="cozy-row">${row1.join('')}</div>` : ''}
+      ${row2.length ? `<div class="cozy-row">${row2.join('')}</div>` : ''}
+      ${row3.length ? `<div class="cozy-row">${row3.join('')}</div>` : ''}
+      ${row4.length ? `<div class="cozy-row">${row4.join('')}</div>` : ''}
+
+      ${testsListStr ? `
+      <div style="font-size: 12px; line-height: 1.3; margin-top: 6px; margin-bottom: 6px;">
+        <strong>Test Request:</strong> ${testsListStr}
+      </div>` : ''}
+    </div>`;
+}
+
+function printHTML(html) {
+  const printArea = document.getElementById('print-area');
+  printArea.innerHTML = html;
+  window.print();
+}
+
+function printPatient() {
+  const d = getFormData();
+  printHTML(buildPatientReceiptHTML(d));
+}
+
+function printLab() {
+  const d = getFormData();
+  printHTML(buildLabCopyHTML(d));
+}
+
+async function sendWhatsApp() {
+  const d = getFormData();
+  showStatus('Preparing image for WhatsApp…', 'blue');
+
+  const tempDiv = document.createElement('div');
+  tempDiv.style.position = 'fixed';
+  tempDiv.style.left = '-9999px';
+  tempDiv.style.top = '0';
+  tempDiv.style.width = '600px';
+  tempDiv.style.padding = '15px';
+  tempDiv.style.background = '#ffffff';
+  tempDiv.innerHTML = buildPatientReceiptHTML(d);
+  document.body.appendChild(tempDiv);
+
+  try {
+    const canvas = await html2canvas(tempDiv, { scale: 2, backgroundColor: '#ffffff' });
+    document.body.removeChild(tempDiv);
+
+    canvas.toBlob(async (blob) => {
+      if (!blob) { showStatus('Failed to generate receipt image', 'red'); return; }
+      
+      const fileName = `Receipt_${(d.name||'Patient').replace(/\s+/g,'_')}.png`;
+      const file = new File([blob], fileName, { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'Patient Receipt',
+            text: `Receipt for ${d.name || 'Patient'} - DM`
+          });
+          showStatus('✓ Receipt shared successfully', 'green');
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            showStatus('Share cancelled or failed', 'red');
+          } else {
+            showStatus('', 'green');
+          }
+        }
+      } else {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = fileName;
+        link.click();
+
+        let cleanPhone = d.phone.replace(/\D/g, '');
+        if (cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
+
+        const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent('Receipt image downloaded. Please find attached.')}` : '#';
+        if (cleanPhone) window.open(waUrl, '_blank');
+        showStatus('✓ Image downloaded!', 'green');
+      }
+    }, 'image/png');
+
+  } catch(e) {
+    if (document.body.contains(tempDiv)) document.body.removeChild(tempDiv);
+    showStatus('Error capturing image: ' + e.message, 'red');
+  }
+}
+
+function resetForm() {
+  document.getElementById('pt-name').value = '';
+  document.getElementById('age-yr').value = '';
+  document.getElementById('age-mo').value = '';
+  document.getElementById('age-dy').value = '';
+  document.getElementById('pt-sex').value = '';
+  document.getElementById('ref-doc').value = '';
+  document.getElementById('pt-phone').value = '';
+  document.getElementById('med-history').value = '';
+  document.getElementById('medication').value = '';
+  document.getElementById('coll-charge').value = '0';
+  selectedTests = [];
+  renderTable();
+  clearSearch();
+  init();
+}
+
+window.onload = init;
+</script>
+</body>
+</html>
